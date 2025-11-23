@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Prova DETRAN DF</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; }
+    .card { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    .badge { display: inline-block; background: #eef; color: #00f; padding: 4px 8px; border-radius: 999px; margin-right: 8px; }
+    .option { display: block; width: 100%; text-align: left; padding: 10px; margin: 6px 0; border: 1px solid #aaa; border-radius: 6px; background: #fff; cursor: pointer; }
+    .option.correct { border-color: #2e7d32; background: #eaf6ee; }
+    .option.wrong { border-color: #c62828; background: #fbeaea; }
+    .hidden { display: none; }
+    #errors { color: #c62828; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Simulado DETRAN DF</h1>
+  <div id="progress" class="badge">0/40</div>
+
+  <div id="errors" class="card hidden"></div>
+  <div id="quiz" class="card"></div>
+  <div id="result" class="card hidden"></div>
+
+  <div>
+    <button id="restart" class="hidden">Refazer Prova</button>
+  </div>
+
+<script>
+(function(){
+  const TOTAL_QUESTOES = 40;
+  const TEMAS = [
+    "Cidadania e Meio Ambiente","Direção Defensiva","LT Habilitação","LT Infrações",
+    "LT Normas","LT Penalidades","LT Sinalização","LT SNT","LT Veículos","LT Vias",
+    "Mecânica","Primeiros Socorros"
+  ];
+
+  // Banco mínimo de questões em todos os temas (exemplos)
+  const bancoQuestoes = {
+    "Cidadania e Meio Ambiente": [
+      { "pergunta":"Qual prática ajuda o meio ambiente?", "op":["Jogar lixo na rua","Reciclar","Queimar lixo","Desperdiçar água"], "correta":1 },
+      { "pergunta":"Cidadania é:", "op":["Só votar","Direitos e deveres","Ignorar leis","Só pagar impostos"], "correta":1 },
+
+      { "pergunta":"A atitude correta ao ver alguém jogando lixo pela janela do carro é:", "op":["Imitar","Achar normal","Conscientizar a pessoa","Filmar e postar"], "correta":2 },
+      { "pergunta":"Água é um recurso:", "op":["Infinito","Limitado","Inventado pelo homem","Sem importância"], "correta":1 },
+      { "pergunta":"A forma correta de descartar óleo de motor é:", "op":["No ralo","No chão","Em oficina autorizada","Em terrenos baldios"], "correta":2 },
+      { "pergunta":"Para reduzir poluição, o motorista deve:", "op":["Acelerar ao máximo","Evitar revisões","Manter o veículo regulado","Usar combustível adulterado"], "correta":2 },
+      { "pergunta":"Queimar lixo causa:", "op":["Purificação do ar","Poluição","Melhora do clima","Aumento de oxigênio"], "correta":1 },
+      { "pergunta":"Calçadas são destinadas a:", "op":["Carros","Motos","Pedestres","Veículos de carga"], "correta":2 },
+      { "pergunta":"O catalisador serve para:", "op":["Aumentar velocidade","Reduzir gases poluentes","Aumentar barulho","Elevar consumo"], "correta":1 },
+      { "pergunta":"A cidadania inclui:", "op":["Respeitar leis","Desobedecer regras","Pensar só em si","Ignorar o coletivo"], "correta":0 },
+  
+      { "pergunta":"O descarte irregular de lixo causa:", "op":["Melhora das ruas","Entupimento de bueiros","Aumento de áreas verdes","Diminuição de doenças"], "correta":1 },
+      { "pergunta":"O que reduz a emissão de gases do veículo?", "op":["Desregulagem do motor","Manter filtros limpos","Tirar o catalisador","Usar gasolina suja"], "correta":1 },
+      { "pergunta":"Um ato anticientífico no trânsito é:", "op":["Usar cinto","Respeitar leis","Jogar objetos na via","Reduzir velocidade"], "correta":2 },
+      { "pergunta":"A educação no trânsito promove:", "op":["Violência","Caos","Cidadania","Individualismo"], "correta":2 },
+      { "pergunta":"A fumaça preta indica:", "op":["Motor limpo","Baixa poluição","Falta de manutenção","Combustível perfeito"], "correta":2 },
+      { "pergunta":"A melhor forma de economizar água é:", "op":["Lavar carro com mangueira","Reaproveitar água","Tomar banhos longos","Deixar vazamentos"], "correta":1 },
+      { "pergunta":"O pedestre tem prioridade:", "op":["Somente à noite","Somente em rodovias","Nas faixas","Apenas no shopping"], "correta":2 },
+      { "pergunta":"O lixo eletrônico deve ser descartado:", "op":["No lixo comum","Na rua","Em coleta especializada","No esgoto"], "correta":2 },
+      { "pergunta":"A sinalização de trânsito existe para:", "op":["Enfeitar ruas","Organizar e garantir segurança","Confundir motoristas","Prejudicar motoristas"], "correta":1 },
+      { "pergunta":"Respeitar idosos e PCD nas vagas especiais é:", "op":["Favorecimento","Obrigação legal","Opcional","Apenas gentileza"], "correta":1 },
+
+      { "pergunta":"Quem causa menos poluição sonora é quem:", "op":["Usa escapamento aberto","Utiliza som alto","Usa buzina sem necessidade","Evita barulhos excessivos"], "correta":3 },
+      { "pergunta":"Cidadania inclui respeitar:", "op":["Apenas amigos","Apenas policiais","O espaço coletivo","Só quem pensamos igual"], "correta":2 },
+      { "pergunta":"Uma forma de preservar o ar é:", "op":["Usar veículo sem revisão","Utilizar transporte coletivo","Andar sempre sozinho de carro","Acelerar mais"], "correta":1 },
+      { "pergunta":"O excesso de lixo nas ruas causa:", "op":["Limpeza","Aumento de enchentes","Ar mais limpo","Vias mais seguras"], "correta":1 },
+      { "pergunta":"O motorista consciente deve:", "op":["Ignorar pedestres","Respeitar o meio ambiente","Acelerar perto de escolas","Desrespeitar sinalização"], "correta":1 },
+      { "pergunta":"A fauna e flora são:", "op":["Recursos infinitos","Elementos da natureza","Itens industriais","Sem impacto no trânsito"], "correta":1 },
+      { "pergunta":"A reciclagem ajuda a:", "op":["Aumentar lixo","Reduzir impactos ambientais","Poluir rios","Desperdiçar energia"], "correta":1 },
+      { "pergunta":"Usar pneus carecas:", "op":["Ajuda o meio ambiente","Evita acidentes","É perigoso e ambientalmente incorreto","Aumenta aderência"], "correta":2 },
+      { "pergunta":"O motorista que joga óleo no solo:", "op":["Protege rios","Ajuda lençóis freáticos","Polui e comete infração","Melhora o solo"], "correta":2 },
+      { "pergunta":"O uso correto da buzina é:", "op":["Som contínuo","Para emergências","Para irritar outros","Sempre no trânsito"], "correta":1 },
+
+      { "pergunta":"A coleta seletiva separa materiais para:", "op":["Misturar tudo","Queimar juntos","Reciclar corretamente","Jogar no rio"], "correta":2 },
+      { "pergunta":"Lavar carro na rua desperdiça água e:", "op":["Ajuda empresas","Polui bueiros","Recicla água","Protege rios"], "correta":1 },
+      { "pergunta":"A educação ambiental incentiva:", "op":["Desperdício","Consumo consciente","Poluição","Destruição de áreas verdes"], "correta":1 },
+      { "pergunta":"O excesso de velocidade aumenta:", "op":["Segurança","Controle","Risco de acidentes","Economia"], "correta":2 },
+      { "pergunta":"Cidadão responsável colabora com:", "op":["Desordem","Segurança social","Violência","Impunidade"], "correta":1 },
+      { "pergunta":"O planeta depende da preservação de:", "op":["Rios e florestas","Lixo","Poluição","Gases tóxicos"], "correta":0 },
+      { "pergunta":"O descarte correto de pilhas evita:", "op":["Contaminação do solo","Economia","Melhora da água","Aumento de árvores"], "correta":0 },
+      { "pergunta":"A fauna urbana sofre com:", "op":["Lixo e atropelamentos","Sinalização","Carros elétricos","Calçadas largas"], "correta":0 },
+      { "pergunta":"O transporte público reduz:", "op":["Fluxo de pessoas","Poluição e trânsito","Segurança","Mobilidade"], "correta":1 },
+      { "pergunta":"A captação da água da chuva ajuda:", "op":["Desperdício","Poluição","Sustentabilidade","Gasto excessivo"], "correta":2 },
+
+      { "pergunta":"Buracos nas vias causam:", "op":["Mais segurança","Risco de acidentes","Preservação de veículos","Menos gastos"], "correta":1 },
+      { "pergunta":"A função das áreas verdes é:", "op":["Aumentar calor","Equilibrar clima","Poluir cidade","Retirar oxigênio"], "correta":1 },
+      { "pergunta":"Veículo regularizado é:", "op":["Mais poluente","Mais seguro","Mais perigoso","Sempre ilegal"], "correta":1 },
+      { "pergunta":"A cidadania no trânsito exige:", "op":["Empatia","Agressividade","Competição","Individualismo"], "correta":0 },
+      { "pergunta":"Desperdiçar água gera:", "op":["Sustentabilidade","Desabastecimento","Conservação","Proteção ambiental"], "correta":1 },
+      { "pergunta":"Áreas de preservação devem ser:", "op":["Invadidas","Desmatadas","Protegidas","Usadas para lixo"], "correta":2 },
+      { "pergunta":"Fumaça branca contínua pode indicar:", "op":["Motor perfeito","Problema mecânico","Baixa poluição","Excesso de oxigênio"], "correta":1 },
+      { "pergunta":"O condutor responsável evita:", "op":["Revisões","Alta velocidade","Poluir e desperdiçar recursos","Manter equipamentos bons"], "correta":2 },
+      { "pergunta":"A água contaminada por óleo:", "op":["Vira potável","Cria vida aquática","Mata animais","Fica mais limpa"], "correta":2 },
+      { "pergunta":"A cidadania protege:", "op":["O interesse de poucos","O bem-estar coletivo","A vantagem individual","A desordem"], "correta":1 },
+
+      { "pergunta":"A poluição sonora afeta:", "op":["Apenas animais","Ninguém","Saúde humana","Som automotivo"], "correta":2 },
+      { "pergunta":"Florestas absorvem:", "op":["CO₂","Vidro","Plástico","Ácido sulfúrico"], "correta":0 },
+      { "pergunta":"Direito ao trânsito seguro é:", "op":["Privilégio","Garantia legal","Opcional","Apenas para motoristas"], "correta":1 },
+      { "pergunta":"Jogar cigarro aceso no mato causa:", "op":["Animais felizes","Incêndios","Aumento de árvores","Mais umidade"], "correta":1 },
+      { "pergunta":"Veículos elétricos reduzem:", "op":["Ruído e poluição","Segurança","Ventilação","Clima"], "correta":0 },
+      { "pergunta":"A prioridade no trânsito é:", "op":["Sempre do carro maior","Sempre da moto","Da vida humana","Do mais rápido"], "correta":2 },
+      { "pergunta":"A função do cinto de segurança é:", "op":["Impedir movimento","Proteger vidas","Apenas decorar","Atrapalhar"], "correta":1 },
+      { "pergunta":"A cidadania inclui participar:", "op":["Do cuidado coletivo","Apenas de festas","Só da família","Só do trabalho próprio"], "correta":0 },
+      { "pergunta":"Lixo acumulado atrai:", "op":["Animais saudáveis","Doenças","Melhorias urbanas","Água potável"], "correta":1 },
+      { "pergunta":"Usar combustível adulterado:", "op":["Preserva o motor","Aumenta desempenho","Polui mais","Ajuda o ambiente"], "correta":2 },
+
+      { "pergunta":"O cuidado com o planeta é responsabilidade de:", "op":["Apenas governos","Todos","Apenas empresas","Ninguém"], "correta":1 },
+      { "pergunta":"As árvores produzem:", "op":["Oxigênio","Poluição","Combustível fóssil","Ruído"], "correta":0 },
+      { "pergunta":"Cidadania no trânsito envolve:", "op":["Ser agressivo","Respeitar todos","Vencer corrida","Tirar vantagem"], "correta":1 },
+      { "pergunta":"O lixo jogado em rios gera:", "op":["Água limpa","Poluição e doenças","Mais peixe","Ambiente saudável"], "correta":1 },
+      { "pergunta":"A preservação ambiental depende de:", "op":["Ações individuais e coletivas","Deixar tudo como está","Desperdício","Poluição"], "correta":0 },
+      { "pergunta":"Ruído acima do permitido causa:", "op":["Mais saúde","Estresse","Mais concentração","Produtividade"], "correta":1 },
+      { "pergunta":"Direitos e deveres formam a base da:", "op":["Ignorância","Cidadania","Desordem","Desigualdade"], "correta":1 },
+      { "pergunta":"Reciclar papel reduz:", "op":["Árvores cortadas","Economia","Natureza","Água potável"], "correta":0 },
+      { "pergunta":"A emissão excessiva de CO₂ contribui para:", "op":["Refrigeração global","Aquecimento global","Mais florestas","Menos poluição"], "correta":1 },
+      { "pergunta":"O motorista que desrespeita a faixa de pedestre:", "op":["Protege vidas","Comete infração","Demonstra cidadania","Evita acidentes"], "correta":1 },
+
+      { "pergunta":"Economizar energia ajuda:", "op":["Poluição","Preservação ambiental","Desperdício","Aquecimento global"], "correta":1 },
+      { "pergunta":"A água poluída afeta:", "op":["Ninguém","Somente animais","Toda a população","Apenas o clima"], "correta":2 },
+      { "pergunta":"O cidadão responsável evita:", "op":["Reutilizar","Desperdiçar","Reciclar","Economizar"], "correta":1 },
+      { "pergunta":"A função da faixa de segurança é:", "op":["Decoração","Proteção ao pedestre","Enfeitar avenidas","Dividir carros"], "correta":1 },
+      { "pergunta":"Usar o celular dirigindo causa:", "op":["Foco","Risco de acidentes","Maior segurança","Menos poluição"], "correta":1 },
+      { "pergunta":"As queimadas prejudicam:", "op":["O ar e a saúde","Apenas carros","Apenas o clima","Ninguém"], "correta":0 },
+      { "pergunta":"Zonas de proteção ambiental servem para:", "op":["Construções ilegais","Preservar ecossistemas","Aumentar poluição","Descartar lixo"], "correta":1 },
+      { "pergunta":"Tratar o outro com respeito no trânsito é:", "op":["Cortesia opcional","Dever de cidadania","Fraqueza","Desnecessário"], "correta":1 },
+      { "pergunta":"O transporte ativo (bicicleta/caminhada) reduz:", "op":["Saúde","Poluição","Mobilidade","Bem-estar"], "correta":1 },
+      { "pergunta":"A participação social melhora:", "op":["Serviços públicos","Poluição","Desrespeito","Desigualdade"], "correta":0 }
+    ],
+    "Direção Defensiva": [
+
+      { "pergunta":"Direção defensiva é:", "op":["Correr mais","Antecipar riscos","Ignorar placas","Usar celular"], "correta":1 },
+      { "pergunta":"Em chuva, faça:", "op":["Acelere","Reduza e aumente distância","Desligue faróis","Cole no carro da frente"], "correta":1 },
+      { "pergunta":"Ao perceber um pedestre atravessando fora da faixa:", "op":["Acelere","Pare e dê passagem","Buzine sem parar","Ignore"], "correta":1 },
+      { "pergunta":"Em caso de neblina:", "op":["Use farol alto","Use farol baixo","Desligue faróis","Acelere"], "correta":1 },
+      { "pergunta":"Ao dirigir cansado:", "op":["Continue","Pare e descanse","Aumente velocidade","Use celular"], "correta":1 },
+      { "pergunta":"Em pista escorregadia:", "op":["Frear bruscamente","Reduzir velocidade","Acelerar","Ignorar riscos"], "correta":1 },
+      { "pergunta":"Ao usar celular dirigindo:", "op":["Seguro","Permitido","Proibido","Recomendado"], "correta":2 },
+      { "pergunta":"Distância segura entre veículos:", "op":["Colado","Dois segundos","Meio metro","Não importa"], "correta":1 },
+      { "pergunta":"Ao ver criança perto da rua:", "op":["Acelere","Reduza velocidade","Ignore","Buzine sem parar"], "correta":1 },
+      { "pergunta":"Em ultrapassagem segura:", "op":["Curva","Faixa contínua","Retas e visibilidade","Aclives sem visão"], "correta":2 },
+
+      { "pergunta":"Ao dirigir sob efeito de álcool:", "op":["Permitido","Proibido","Seguro","Recomendado"], "correta":1 },
+      { "pergunta":"Em rodovia, ao sinalizar saída:", "op":["Não sinalize","Use seta","Buzine","Acelere"], "correta":1 },
+      { "pergunta":"Em caso de aquaplanagem:", "op":["Frear forte","Tirar pé do acelerador","Virar volante bruscamente","Acelerar"], "correta":1 },
+      { "pergunta":"Ao ver ciclista na via:", "op":["Respeitar distância lateral","Ultrapassar colado","Ignorar","Buzinar sem parar"], "correta":0 },
+      { "pergunta":"Em cruzamento sem sinalização:", "op":["Avançar rápido","Respeitar preferência","Ignorar","Acelerar"], "correta":1 },
+      { "pergunta":"Ao transportar crianças:", "op":["Sem cinto","No colo","Na cadeirinha","De pé"], "correta":2 },
+      { "pergunta":"Em caso de pane no carro:", "op":["Parar na pista","Sinalizar e acostamento","Ignorar","Acelerar"], "correta":1 },
+      { "pergunta":"Ao ver placa de pare:", "op":["Ignorar","Parar totalmente","Acelerar","Buzinar"], "correta":1 },
+      { "pergunta":"Em rodovia à noite:", "op":["Farol alto sempre","Farol baixo quando cruzar","Sem farol","Ignorar"], "correta":1 },
+      { "pergunta":"Ao dirigir com sono:", "op":["Seguro","Proibido","Recomendado","Permitido"], "correta":1 },
+
+      { "pergunta":"Em caso de acidente com vítima:", "op":["Fugir","Prestar socorro","Ignorar","Acelerar"], "correta":1 },
+      { "pergunta":"Ao estacionar em vaga de deficiente sem autorização:", "op":["Permitido","Proibido","Seguro","Recomendado"], "correta":1 },
+      { "pergunta":"Em curva acentuada:", "op":["Acelerar","Reduzir velocidade","Ignorar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao ver sinal amarelo:", "op":["Acelerar","Reduzir e parar","Ignorar","Buzinar"], "correta":1 },
+      { "pergunta":"Em rodovia com animais:", "op":["Acelerar","Reduzir velocidade","Ignorar","Buzinar sem parar"], "correta":1 },
+      { "pergunta":"Ao transportar carga:", "op":["Sem amarrar","Bem fixada","Excesso permitido","Ignorar regras"], "correta":1 },
+      { "pergunta":"Em caso de pneu furado:", "op":["Frear bruscamente","Segurar volante e reduzir","Acelerar","Ignorar"], "correta":1 },
+      { "pergunta":"Ao ver ambulância com sirene:", "op":["Dar passagem","Ignorar","Acelerar","Bloquear"], "correta":0 },
+      { "pergunta":"Em rodovia molhada:", "op":["Acelerar","Reduzir velocidade","Ignorar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao dirigir à noite em estrada sem iluminação:", "op":["Farol alto","Farol baixo","Sem farol","Ignorar"], "correta":0 },
+
+      { "pergunta":"Em caso de colisão leve sem vítima:", "op":["Fugir","Registrar ocorrência","Ignorar","Acelerar"], "correta":1 },
+      { "pergunta":"Ao ver faixa de pedestre ocupada:", "op":["Acelerar","Parar","Ignorar","Buzinar"], "correta":1 },
+      { "pergunta":"Em rodovia com obras:", "op":["Ignorar placas","Reduzir velocidade","Acelerar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao dirigir sob efeito de remédios que causam sono:", "op":["Seguro","Proibido","Permitido","Recomendado"], "correta":1 },
+      { "pergunta":"Em caso de falha nos freios:", "op":["Usar freio motor","Acelerar","Ignorar","Desligar carro"], "correta":0 },
+      { "pergunta":"Ao ver sinal vermelho:", "op":["Parar","Acelerar","Ignorar","Buzinar"], "correta":0 },
+      { "pergunta":"Em rodovia com vento forte:", "op":["Acelerar","Reduzir velocidade","Ignorar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao transportar idosos:", "op":["Sem cinto","Com cinto","No colo","De pé"], "correta":1 },
+      { "pergunta":"Em caso de pane elétrica:", "op":["Ignorar","Sinalizar e acostamento","Acelerar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao ver placa de velocidade máxima:", "op":["Ignorar","Respeitar","Acelerar","Buzinar"], "correta":1 },
+
+      { "pergunta":"Em rodovia com buracos:", "op":["Acelerar","Reduzir velocidade","Ignorar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao dirigir em estrada de terra:", "op":["Acelerar","Reduzir velocidade","Ignorar","Usar celular"], "correta":1 },
+      { "pergunta":"Em caso de incêndio no veículo:", "op":["Ignorar","Sair e acionar bombeiros","Acelerar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao ver placa de proibido ultrapassar:", "op":["Ignorar","Respeitar","Acelerar","Buzinar"], "correta":1 },
+      { "pergunta":"Em rodovia com tráfego intenso:", "op":["Acelerar","Reduzir velocidade","Ignorar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao transportar animais:", "op":["Soltos","Bem acondicionados","No colo","De pé"], "correta":1 },
+      { "pergunta":"Em caso de falha mecânica:", "op":["Ignorar","Sinalizar e acostamento","Acelerar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao ver placa de proibido estacionar:", "op":["Ignorar","Respeitar","Acelerar","Buzinar"], "correta":1 },
+      { "pergunta":"Em rodovia com curvas perigosas:", "op":["Acelerar","Reduzir velocidade","Ignorar","Usar celular"], "correta":1 },
+      { "pergunta":"Ao dirigir em túnel:", "op":["Farol baixo","Farol alto","Sem farol","Ignorar"], "correta":0 },
+
+      { "pergunta":"Em caso de pane seca:", "op":["Ignorar","Reabastecer","Acelerar","Usar celular"], "correta":1 },
+ 
+
+    ],
+    "LT Habilitação": [
+         
+      { "pergunta":"Avançar sinal vermelho é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem possuir CNH é:", "op":["Infração leve","Infração média","Infração grave","Infração gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem documentos obrigatórios é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em vaga de deficiente sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Usar celular ao volante é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem cinto de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transportar criança sem cadeirinha é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ultrapassar em faixa contínua é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sob efeito de álcool é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Recusar teste do bafômetro é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Estacionar em local proibido é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar na contramão é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Exceder velocidade em até 20% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Exceder velocidade entre 20% e 50% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Exceder velocidade acima de 50% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem óculos quando obrigatório é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em cima da calçada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Deixar de reduzir velocidade em escolas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir ameaçando pedestres é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Conduzir veículo sem licenciamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em fila dupla é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em acostamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem CNH em mãos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em vaga de idoso sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Deixar de prestar socorro em acidente é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem atenção é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em viadutos e pontes é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo com som excessivo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em faixa exclusiva de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+      { "pergunta":"Estacionar em frente a garagens é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem usar capacete (moto) é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transportar passageiro sem capacete é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ultrapassar pela direita é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem freios é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em parada de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem atenção às placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em velocidade incompatível é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem segurar volante com ambas as mãos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+
+      { "pergunta":"Estacionar em cruzamentos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem luzes à noite é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em ciclovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem CNH válida é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar em marcha à ré em cruzamentos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em locais de embarque/desembarque é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem pneus em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em faixa de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem atenção contínua é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em velocidade inferior prejudicando fluxo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+
+      { "pergunta":"Estacionar em áreas de hospitais é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem CNH definitiva é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+  
+    ],
+    "LT Infrações": [
+         
+      { "pergunta":"Avançar sinal vermelho é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem possuir CNH é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem documentos obrigatórios é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em vaga de deficiente sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Usar celular ao volante é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem cinto de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transportar criança sem cadeirinha é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ultrapassar em faixa contínua é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sob efeito de álcool é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Recusar teste do bafômetro é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Estacionar em local proibido é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar na contramão é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Exceder velocidade em até 20% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Exceder velocidade entre 20% e 50% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Exceder velocidade acima de 50% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem óculos quando obrigatório é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em cima da calçada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Deixar de reduzir velocidade em escolas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir ameaçando pedestres é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Conduzir veículo sem licenciamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em fila dupla é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em acostamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem CNH em mãos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em vaga de idoso sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Deixar de prestar socorro em acidente é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem atenção é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em viadutos e pontes é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo com som excessivo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em faixa exclusiva de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+      { "pergunta":"Estacionar em frente a garagens é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem usar capacete (moto) é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transportar passageiro sem capacete é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ultrapassar pela direita é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem freios é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em parada de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem atenção às placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em velocidade incompatível é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem segurar volante com ambas as mãos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+
+      { "pergunta":"Estacionar em cruzamentos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem luzes à noite é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em ciclovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem CNH válida é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar em marcha à ré em cruzamentos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em locais de embarque/desembarque é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem pneus em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em faixa de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem atenção contínua é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em velocidade inferior prejudicando fluxo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+
+      { "pergunta":"Estacionar em áreas de hospitais é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem CNH definitiva é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em locais de carga/descarga é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2},
+    ],
+    "LT Normas": [
+           
+      { "pergunta":"Avançar sinal vermelho é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem possuir CNH é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem documentos obrigatórios é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em vaga de deficiente sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Usar celular ao volante é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem cinto de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transportar criança sem cadeirinha é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ultrapassar em faixa contínua é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sob efeito de álcool é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Recusar teste do bafômetro é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Estacionar em local proibido é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar na contramão é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Exceder velocidade em até 20% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Exceder velocidade entre 20% e 50% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Exceder velocidade acima de 50% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem óculos quando obrigatório é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em cima da calçada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Deixar de reduzir velocidade em escolas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir ameaçando pedestres é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Conduzir veículo sem licenciamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em fila dupla é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em acostamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem CNH em mãos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em vaga de idoso sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Deixar de prestar socorro em acidente é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem atenção é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em viadutos e pontes é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo com som excessivo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em faixa exclusiva de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+      { "pergunta":"Estacionar em frente a garagens é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem usar capacete (moto) é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transportar passageiro sem capacete é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ultrapassar pela direita é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem freios é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em parada de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem atenção às placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em velocidade incompatível é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem segurar volante com ambas as mãos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+
+      { "pergunta":"Estacionar em cruzamentos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem luzes à noite é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em ciclovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem CNH válida é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar em marcha à ré em cruzamentos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em locais de embarque/desembarque é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem pneus em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em faixa de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem atenção contínua é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em velocidade inferior prejudicando fluxo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+
+      { "pergunta":"Estacionar em áreas de hospitais é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem CNH definitiva é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em locais de carga/descarga é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+    ],
+    "LT Penalidades": [
+            
+      { "pergunta":"Avançar sinal vermelho é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem possuir CNH é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem documentos obrigatórios é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em vaga de deficiente sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Usar celular ao volante é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem cinto de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transportar criança sem cadeirinha é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ultrapassar em faixa contínua é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sob efeito de álcool é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Recusar teste do bafômetro é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Estacionar em local proibido é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar na contramão é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Exceder velocidade em até 20% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Exceder velocidade entre 20% e 50% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Exceder velocidade acima de 50% é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem óculos quando obrigatório é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em cima da calçada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Deixar de reduzir velocidade em escolas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir ameaçando pedestres é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Conduzir veículo sem licenciamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em fila dupla é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em acostamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem CNH em mãos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em vaga de idoso sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Deixar de prestar socorro em acidente é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Dirigir sem atenção é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em viadutos e pontes é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo com som excessivo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em faixa exclusiva de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+      { "pergunta":"Estacionar em frente a garagens é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem usar capacete (moto) é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transportar passageiro sem capacete é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ultrapassar pela direita é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem freios é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em parada de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem atenção às placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em velocidade incompatível é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem segurar volante com ambas as mãos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+
+      { "pergunta":"Estacionar em cruzamentos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem luzes à noite é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em ciclovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem CNH válida é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar em marcha à ré em cruzamentos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em locais de embarque/desembarque é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem pneus em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em faixa de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem atenção contínua é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Transitar em velocidade inferior prejudicando fluxo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+
+      { "pergunta":"Estacionar em áreas de hospitais é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Dirigir sem CNH definitiva é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em locais de carga/descarga é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2},
+
+    ],
+    "LT Sinalização": [
+                  
+      { "pergunta":"Avançar sinal vermelho é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Avançar sinal de STOP (placa PARE) é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Desobedecer placa de velocidade máxima é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido estacionar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal amarelo intermitente sem reduzir é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Desobedecer placa de proibido ultrapassar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar sobre faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de sentido obrigatório é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar em faixa exclusiva de ônibus sinalizada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho piscante em linha férrea é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Desobedecer placa de proibido retorno é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em local sinalizado como carga e descarga é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido virar à esquerda é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Avançar sinal de pedestre vermelho é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em local sinalizado como ponto de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido virar à direita é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar em área escolar sem respeitar sinalização é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em cruzamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ignorar placa de parada obrigatória é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em ciclovia sinalizada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+      { "pergunta":"Desobedecer placa de proibido buzinar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Ignorar placa de proibido trânsito de caminhões é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em rodovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de velocidade mínima é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Avançar sinal vermelho em faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em local sinalizado como ambulância é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ignorar placa de proibido estacionar à noite é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Desobedecer placa de proibido trânsito de bicicletas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em linha férrea é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Estacionar em frente a placa de proibido parar e estacionar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em túnel é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido estacionar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de motos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em rodovia federal é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de veículos pesados é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em avenida movimentada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido estacionar em curva é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+      { "pergunta":"Ignorar placa de proibido trânsito de pedestres é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em cruzamento com semáforo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar em faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de tratores é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em cruzamento movimentado é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar em ciclovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de veículos de carga é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em cruzamento com pedestres é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar em faixa exclusiva de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+
+    ],
+    "LT SNT": [
+               
+      { "pergunta":"Avançar sinal vermelho é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Avançar placa PARE é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Desobedecer placa de velocidade máxima é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido estacionar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal amarelo intermitente sem reduzir é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Desobedecer placa de proibido ultrapassar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar sobre faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de sentido obrigatório é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar em faixa exclusiva de ônibus sinalizada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho piscante em linha férrea é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Desobedecer placa de proibido retorno é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em local sinalizado como carga e descarga é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido virar à esquerda é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Avançar sinal de pedestre vermelho é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em local sinalizado como ponto de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido virar à direita é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar em área escolar sem respeitar sinalização é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em cruzamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ignorar placa de parada obrigatória é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em ciclovia sinalizada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+      { "pergunta":"Desobedecer placa de proibido buzinar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Ignorar placa de proibido trânsito de caminhões é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em rodovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de velocidade mínima é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Avançar sinal vermelho em faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em local sinalizado como ambulância é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Ignorar placa de proibido estacionar à noite é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Desobedecer placa de proibido trânsito de bicicletas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em linha férrea é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Estacionar em frente a placa de proibido parar e estacionar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em túnel é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido estacionar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de motos é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em rodovia federal é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de veículos pesados é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em avenida movimentada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido estacionar em curva é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+      { "pergunta":"Ignorar placa de proibido trânsito de pedestres é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em cruzamento com semáforo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar em faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de tratores é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em cruzamento movimentado é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar em ciclovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de veículos de carga é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Avançar sinal vermelho em cruzamento com pedestres é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em frente a placa de proibido parar em faixa exclusiva de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Ignorar placa de proibido trânsito de veículos agrícolas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2}
+
+    ],
+    "LT Veículos": [
+                  
+     
+      { "pergunta":"Conduzir veículo sem placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem licenciamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem equipamento obrigatório é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo com equipamento obrigatório ineficiente é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo com descarga livre (sem silenciador) é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem freios em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem pneus em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem cinto de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem extintor de incêndio é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem espelhos retrovisores é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Conduzir veículo sem limpador de para-brisa é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem faróis em funcionamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem lanternas traseiras é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem buzina é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem velocímetro é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem placa dianteira ou traseira é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem estepe é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem macaco e chave de roda é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem triângulo de sinalização é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem registrador de velocidade (tacógrafo) quando obrigatório é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Conduzir veículo sem iluminação de placa traseira é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem luz de freio é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem luz de ré é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem luz indicadora de direção é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem para-choque é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem para-brisa é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem placa de identificação legível é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de direção em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de suspensão em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de transmissão em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Conduzir veículo sem sistema de escapamento em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de arrefecimento em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de embreagem em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de freio de estacionamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de freio auxiliar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de freio principal é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de direção hidráulica em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem sistema de direção elétrica em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem sistema de direção mecânica em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem sistema de direção assistida em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+
+      { "pergunta":"Conduzir veículo sem sistema de iluminação dianteira é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de iluminação traseira é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de iluminação lateral é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem sistema de iluminação interna é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Conduzir veículo sem sistema de iluminação de emergência é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem sistema de iluminação de advertência é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem sistema de iluminação de sinalização é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Conduzir veículo sem sistema de iluminação de freio é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Conduzir veículo sem sistema de iluminação de ré é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+  
+
+  
+
+    ],
+    "LT Vias": [
+      { pergunta:"Acostamento serve para:", op:["Ultrapassar","Emergência","Estacionar sempre","Corrida"], correta:1 },
+      { pergunta:"Velocidade máxima é:", op:["Modelo do carro","Sinalização da via","Vontade do motorista","Clima"], correta:1 },
+	  
+      { "pergunta":"Avançar sinal vermelho é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar na contramão em via urbana é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em via de trânsito rápido é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Circular em vias exclusivas para ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em via de acostamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de pedestres com veículo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em via de ciclovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de trânsito rápido abaixo da velocidade mínima é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em vias de cruzamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de acostamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Estacionar em vias de hospitais é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de trânsito rápido sem luz baixa à noite é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em vias de embarque e desembarque é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Circular em vias de trânsito rápido sem cinto de segurança é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Estacionar em vias de faixa exclusiva de ônibus é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de trânsito rápido acima de 50% da velocidade é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em vias de carga e descarga sem autorização é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Circular em vias de trânsito rápido sem placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em vias de faixa de pedestre é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de trânsito rápido sem licenciamento é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Estacionar em vias de ciclovia sinalizada é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Circular em vias de trânsito rápido sem atenção é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em vias de faixa exclusiva de táxi é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de trânsito rápido sem luzes à noite é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em vias de faixa exclusiva de ambulância é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Circular em vias de trânsito rápido sem CNH é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em vias de faixa exclusiva de idoso sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Transitar em vias de trânsito rápido sem atenção contínua é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em vias de faixa exclusiva de deficiente sem credencial é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Circular em vias de trânsito rápido sem pneus em condições é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+
+      { "pergunta":"Estacionar em vias de faixa exclusiva de carga e descarga é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de trânsito rápido sem atenção às placas é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em vias de faixa exclusiva de embarque escolar é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Circular em vias de trânsito rápido sem luz baixa em túnel é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em vias de faixa exclusiva de ciclovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de trânsito rápido sem atenção ao fluxo é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 },
+      { "pergunta":"Estacionar em vias de faixa exclusiva de ambulância sem autorização é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Circular em vias de trânsito rápido sem luz baixa em rodovia é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":3 },
+      { "pergunta":"Estacionar em vias de faixa exclusiva de táxi sem autorização é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":2 },
+      { "pergunta":"Transitar em vias de trânsito rápido sem atenção contínua ao volante é:", "op":["Leve","Média","Grave","Gravíssima"], "correta":1 }
+
+    ],
+    "Mecânica": [
+      { pergunta:"Frenagem longa indica:", op:["Pastilha gasta","Pneu novo","Filtro limpo","Roda alinhada"], correta:0 },
+      { pergunta:"Óleo do motor:", op:["Nunca troca","Trocar conforme manual","Só se falhar","Só em viagem"], correta:1 },
+	 
+      { "pergunta":"A função da bateria é:", "op":["Armazenar energia elétrica","Lubrificar motor","Controlar suspensão","Gerar combustível"], "correta":0 },
+      { "pergunta":"O radiador serve para:", "op":["Aquecer o motor","Resfriar o motor","Lubrificar peças","Armazenar combustível"], "correta":1 },
+      { "pergunta":"O alternador tem a função de:", "op":["Carregar a bateria","Controlar freios","Lubrificar motor","Resfriar pneus"], "correta":0 },
+      { "pergunta":"O filtro de ar serve para:", "op":["Purificar combustível","Filtrar impurezas do ar","Lubrificar motor","Controlar suspensão"], "correta":1 },
+      { "pergunta":"O filtro de óleo serve para:", "op":["Filtrar impurezas do óleo","Armazenar combustível","Resfriar motor","Gerar energia"], "correta":0 },
+      { "pergunta":"O filtro de combustível serve para:", "op":["Filtrar impurezas do combustível","Armazenar energia","Lubrificar motor","Controlar suspensão"], "correta":0 },
+      { "pergunta":"O velocímetro indica:", "op":["Rotação do motor","Velocidade do veículo","Temperatura do motor","Pressão dos pneus"], "correta":1 },
+      { "pergunta":"O tacômetro indica:", "op":["Velocidade","Rotação do motor","Pressão do óleo","Temperatura"], "correta":1 },
+      { "pergunta":"O freio ABS evita:", "op":["Travamento das rodas","Aquecimento do motor","Desgaste dos pneus","Falha elétrica"], "correta":0 },
+      { "pergunta":"O sistema de suspensão serve para:", "op":["Aumentar velocidade","Absorver impactos","Gerar energia","Lubrificar motor"], "correta":1 },
+
+      { "pergunta":"O óleo do motor deve ser trocado:", "op":["A cada 1.000 km","Conforme manual do fabricante","Nunca","Somente quando falhar"], "correta":1 },
+      { "pergunta":"A correia dentada serve para:", "op":["Sincronizar motor","Lubrificar peças","Resfriar motor","Armazenar energia"], "correta":0 },
+      { "pergunta":"O pneu careca causa:", "op":["Maior aderência","Risco de acidente","Economia de combustível","Melhor frenagem"], "correta":1 },
+      { "pergunta":"O estepe deve estar:", "op":["Sem calibragem","Calibrado e em boas condições","Guardado sem uso","Sem importância"], "correta":1 },
+      { "pergunta":"O macaco hidráulico serve para:", "op":["Levantar o veículo","Lubrificar motor","Resfriar pneus","Carregar bateria"], "correta":0 },
+      { "pergunta":"O triângulo de sinalização serve para:", "op":["Avisar pane","Lubrificar motor","Resfriar radiador","Carregar bateria"], "correta":0 },
+      { "pergunta":"O extintor de incêndio serve para:", "op":["Apagar princípios de incêndio","Lubrificar motor","Resfriar pneus","Carregar bateria"], "correta":0 },
+      { "pergunta":"O sistema de direção hidráulica facilita:", "op":["Frear","Virar o volante","Lubrificar motor","Resfriar pneus"], "correta":1 },
+      { "pergunta":"O sistema de embreagem serve para:", "op":["Transmitir força do motor","Lubrificar peças","Resfriar motor","Armazenar energia"], "correta":0 },
+      { "pergunta":"O motor é composto por:", "op":["Cilindros, pistões, válvulas","Radiador, pneus, bateria","Freios, suspensão, volante","Banco, cinto, retrovisor"], "correta":0 },
+
+      { "pergunta":"O reservatório de expansão contém:", "op":["Óleo","Água e aditivo","Combustível","Ar comprimido"], "correta":1 },
+      { "pergunta":"O sistema de escapamento serve para:", "op":["Reduzir ruídos e gases","Lubrificar motor","Resfriar pneus","Armazenar energia"], "correta":0 },
+      { "pergunta":"O amortecedor faz parte da:", "op":["Suspensão","Motor","Freio","Direção"], "correta":0 },
+      { "pergunta":"O sistema de transmissão leva força para:", "op":["As rodas","O radiador","O volante","A bateria"], "correta":0 },
+      { "pergunta":"O reservatório de óleo de freio deve estar:", "op":["Sempre vazio","No nível recomendado","Sem importância","Cheio de combustível"], "correta":1 },
+      { "pergunta":"O sistema de arrefecimento evita:", "op":["Superaquecimento do motor","Travamento das rodas","Desgaste dos pneus","Falha elétrica"], "correta":0 },
+      { "pergunta":"O alternador é acionado por:", "op":["Correia","Pneus","Suspensão","Radiador"], "correta":0 },
+      { "pergunta":"O desgaste irregular dos pneus indica:", "op":["Problema na suspensão/alinhamento","Óleo vencido","Bateria fraca","Radiador vazio"], "correta":0 },
+      { "pergunta":"O reservatório de combustível contém:", "op":["Gasolina ou etanol","Óleo","Água","Ar comprimido"], "correta":0 },
+      { "pergunta":"O sistema de ignição é responsável por:", "op":["Gerar centelha para combustão","Lubrificar motor","Resfriar pneus","Armazenar energia"], "correta":0 }
+
+
+    ],
+    "Primeiros Socorros": [
+      { pergunta:"Primeira atitude em acidente:", op:["Mover ferido","Garantir segurança do local","Dar água","Retirar capacete"], correta:1 },
+      { pergunta:"Hemorragia externa:", op:["Pressão direta","Gelo","Lavar","Ignorar"], correta:0 },
+	  
+      { "pergunta":"Em caso de acidente com vítima inconsciente, deve-se:", "op":["Agitar a vítima","Verificar respiração e acionar socorro","Dar água","Levantar rapidamente"], "correta":1 },
+      { "pergunta":"Ao encontrar vítima com sangramento intenso:", "op":["Ignorar","Aplicar pressão direta no ferimento","Dar comida","Mover a vítima"], "correta":1 },
+      { "pergunta":"Em caso de fratura aparente:", "op":["Imobilizar o membro","Forçar movimentação","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Se a vítima não respira:", "op":["Iniciar RCP","Dar água","Levantar vítima","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de queimadura:", "op":["Aplicar pomada caseira","Lavar com água corrente","Estourar bolhas","Cobrir com pano sujo"], "correta":1 },
+      { "pergunta":"Ao encontrar vítima em choque:", "op":["Deitar e elevar pernas","Dar comida","Ignorar","Levantar rapidamente"], "correta":0 },
+      { "pergunta":"Em caso de engasgo em adulto consciente:", "op":["Dar tapas nas costas e manobra de Heimlich","Dar água","Ignorar","Deitar vítima"], "correta":0 },
+      { "pergunta":"Em caso de acidente com motoqueiro:", "op":["Retirar capacete apenas se necessário para respiração","Sempre retirar capacete","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Se houver suspeita de lesão na coluna:", "op":["Não movimentar vítima","Levantar vítima","Sentar vítima","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de hemorragia nasal:", "op":["Inclinar cabeça para frente e comprimir nariz","Inclinar para trás","Deitar vítima","Ignorar"], "correta":0 },
+
+      { "pergunta":"Ao encontrar vítima inconsciente em via pública:", "op":["Verificar segurança do local","Ignorar","Levantar vítima","Dar comida"], "correta":0 },
+      { "pergunta":"Em caso de parada cardíaca:", "op":["Iniciar compressões torácicas","Dar água","Levantar vítima","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de acidente com múltiplas vítimas:", "op":["Priorizar as mais graves","Atender primeiro quem grita","Ignorar","Levantar todas"], "correta":0 },
+      { "pergunta":"Em caso de intoxicação por produto químico:", "op":["Não provocar vômito","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de atropelamento:", "op":["Sinalizar local e acionar socorro","Levantar vítima","Ignorar","Dar água"], "correta":0 },
+      { "pergunta":"Em caso de convulsão:", "op":["Proteger cabeça da vítima","Segurar braços e pernas","Dar água","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de choque elétrico:", "op":["Desligar fonte elétrica antes de tocar vítima","Tocar vítima imediatamente","Dar água","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de afogamento:", "op":["Retirar vítima da água e iniciar RCP se necessário","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de acidente com sangramento leve:", "op":["Lavar ferimento e cobrir","Ignorar","Dar comida","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de queimadura grave:", "op":["Cobrir com pano limpo e acionar socorro","Estourar bolhas","Dar pomada caseira","Ignorar"], "correta":0 },
+
+      { "pergunta":"Em caso de acidente com risco de incêndio:", "op":["Afastar vítimas e sinalizar local","Ignorar","Dar comida","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima consciente com dor no peito:", "op":["Acionar socorro imediatamente","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de acidente com motociclista inconsciente:", "op":["Retirar capacete apenas se necessário para respiração","Sempre retirar capacete","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura de fêmur:", "op":["Imobilizar e acionar socorro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de acidente com risco de explosão:", "op":["Afastar pessoas e acionar bombeiros","Ignorar","Dar comida","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada respiratória:", "op":["Iniciar respiração boca a boca","Dar água","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de acidente com derramamento de combustível:", "op":["Sinalizar e afastar pessoas","Ignorar","Dar comida","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com ferimento profundo:", "op":["Aplicar pressão direta e acionar socorro","Ignorar","Dar comida","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima inconsciente com respiração normal:", "op":["Colocar em posição lateral de segurança","Levantar vítima","Ignorar","Dar comida"], "correta":0 },
+      { "pergunta":"Em caso de acidente com risco químico:", "op":["Afastar pessoas e acionar bombeiros","Ignorar","Dar comida","Levantar vítima"], "correta":0 },
+	  
+      { "pergunta":"Em caso de vítima com suspeita de traumatismo craniano:", "op":["Não movimentar e acionar socorro","Levantar vítima","Dar água","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada respiratória e cardíaca:", "op":["Iniciar RCP imediatamente","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura química:", "op":["Lavar com água corrente abundante","Aplicar pomada caseira","Estourar bolhas","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de vítima com fratura exposta:", "op":["Cobrir com pano limpo e imobilizar","Massagear","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima inconsciente sem respiração:", "op":["Iniciar compressões torácicas","Dar água","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com hemorragia interna suspeita:", "op":["Acionar socorro imediatamente","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com corpo estranho nos olhos:", "op":["Não esfregar e procurar atendimento","Esfregar olhos","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura na coluna:", "op":["Não movimentar e acionar socorro","Levantar vítima","Ignorar","Dar água"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada respiratória em criança:", "op":["Iniciar respiração boca a boca","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura elétrica:", "op":["Desligar fonte elétrica e acionar socorro","Dar água","Ignorar","Levantar vítima"], "correta":0 },
+
+      { "pergunta":"Em caso de vítima com suspeita de fratura no braço:", "op":["Imobilizar membro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de vítima com sangramento leve:", "op":["Lavar ferimento e cobrir","Ignorar","Dar comida","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura na perna:", "op":["Imobilizar e acionar socorro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada cardíaca em adulto:", "op":["Iniciar compressões torácicas","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura de 2º grau:", "op":["Cobrir com pano limpo e acionar socorro","Estourar bolhas","Dar pomada caseira","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura no tórax:", "op":["Não movimentar e acionar socorro","Levantar vítima","Ignorar","Dar água"], "correta":0 },
+      { "pergunta":"Em caso de vítima com engasgo em criança:", "op":["Manobra de Heimlich adaptada","Dar água","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura no quadril:", "op":["Não movimentar e acionar socorro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada respiratória em bebê:", "op":["Respiração boca-nariz","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura de 3º grau:", "op":["Cobrir com pano limpo e acionar socorro","Estourar bolhas","Dar pomada caseira","Ignorar"], "correta":0 },
+
+      { "pergunta":"Em caso de vítima com suspeita de fratura no pescoço:", "op":["Não movimentar e acionar socorro","Levantar vítima","Ignorar","Dar água"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada cardíaca em criança:", "op":["Iniciar compressões torácicas","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura solar grave:", "op":["Cobrir e procurar atendimento","Ignorar","Dar comida","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura no pé:", "op":["Imobilizar membro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada respiratória em adulto:", "op":["Iniciar respiração boca a boca","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura leve:", "op":["Lavar com água corrente","Estourar bolhas","Dar pomada caseira","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura no joelho:", "op":["Imobilizar e acionar socorro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada cardíaca em bebê:", "op":["Compressões torácicas com dois dedos","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura por líquido quente:", "op":["Lavar com água corrente","Estourar bolhas","Dar pomada caseira","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura no ombro:", "op":["Imobilizar membro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+
+      { "pergunta":"Em caso de vítima com parada respiratória em criança:", "op":["Respiração boca a boca","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura por fogo:", "op":["Cobrir com pano limpo e acionar socorro","Estourar bolhas","Dar pomada caseira","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura na mão:", "op":["Imobilizar membro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada cardíaca em adulto:", "op":["Compressões torácicas","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura por produto químico:", "op":["Lavar com água corrente abundante","Estourar bolhas","Dar pomada caseira","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura no tornozelo:", "op":["Imobilizar membro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada respiratória em bebê:", "op":["Respiração boca-nariz","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com queimadura por eletricidade:", "op":["Desligar fonte elétrica e acionar socorro","Dar água","Ignorar","Levantar vítima"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura no braço:", "op":["Imobilizar membro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada cardíaca em criança:", "op":["Compressões torácicas","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+
+      { "pergunta":"Em caso de vítima com queimadura por vapor:", "op":["Lavar com água corrente","Estourar bolhas","Dar pomada caseira","Ignorar"], "correta":0 },
+      { "pergunta":"Em caso de vítima com suspeita de fratura no quadril:", "op":["Não movimentar e acionar socorro","Levantar vítima","Ignorar","Massagear"], "correta":0 },
+      { "pergunta":"Em caso de vítima com parada respiratória em adulto:", "op":["Respiração boca a boca","Dar comida","Ignorar","Levantar vítima"], "correta":0 },
+ 
+
+	  
+	  
+	  
+	  
+    ],
+  };
+
+  // Estado
+  let questoesSelecionadas = [];
+  let indiceAtual = 0;
+  let acertosPorTema = {};
+  let totalAcertos = 0;
+  let bloqueado = false;
+
+  // Util
+  function logErro(e) {
+    const box = document.getElementById("errors");
+    box.classList.remove("hidden");
+    box.textContent = String(e && e.stack ? e.stack : e);
+    console.error(e);
+  }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function pickRandom(arr, n) {
+    const s = shuffle(arr);
+    return n >= s.length ? s.slice() : s.slice(0, n);
+  }
+
+  // Sorteio
+  function sortearQuestoes() {
+    questoesSelecionadas = [];
+    acertosPorTema = {};
+    totalAcertos = 0;
+    indiceAtual = 0;
+
+    TEMAS.forEach(t => acertosPorTema[t] = 0);
+
+    const temasComBanco = TEMAS.filter(t => Array.isArray(bancoQuestoes[t]) && bancoQuestoes[t].length > 0);
+    if (temasComBanco.length === 0) throw new Error("Nenhum tema possui questões.");
+
+    const base = Math.floor(TOTAL_QUESTOES / temasComBanco.length); // 3 quando 12 temas
+    let faltantes = TOTAL_QUESTOES;
+
+    temasComBanco.forEach(t => {
+      const disponiveis = bancoQuestoes[t];
+      const qtd = Math.min(base, disponiveis.length);
+      const sorteadas = pickRandom(disponiveis, qtd).map(q => ({...q, tema: t}));
+      questoesSelecionadas.push(...sorteadas);
+      faltantes -= sorteadas.length;
+    });
+
+    while (faltantes > 0) {
+      const tema = temasComBanco[Math.floor(Math.random() * temasComBanco.length)];
+      const disponiveis = bancoQuestoes[tema];
+      const q = disponiveis[Math.floor(Math.random() * disponiveis.length)];
+      questoesSelecionadas.push({...q, tema});
+      faltantes--;
+    }
+
+    questoesSelecionadas = shuffle(questoesSelecionadas).slice(0, TOTAL_QUESTOES);
+  }
+
+  // UI
+  function atualizarProgresso() {
+    document.getElementById("progress").textContent = `${Math.min(indiceAtual, TOTAL_QUESTOES)}/${TOTAL_QUESTOES}`;
+  }
+  function mostrarQuestao() {
+    const quiz = document.getElementById("quiz");
+    const result = document.getElementById("result");
+    result.classList.add("hidden");
+    document.getElementById("restart").classList.add("hidden");
+
+    if (indiceAtual >= questoesSelecionadas.length) return mostrarResultado();
+
+    const q = questoesSelecionadas[indiceAtual];
+    quiz.innerHTML = `
+      <div><span class="badge">Tema: ${q.tema}</span><span class="badge">Questão ${indiceAtual+1} de ${TOTAL_QUESTOES}</span></div>
+      <div style="margin:8px 0; font-weight:600;">${q.pergunta}</div>
+      <div id="options"></div>
+    `;
+    const optionsDiv = document.getElementById("options");
+    bloqueado = false;
+    q.op.forEach((alt, i) => {
+      const btn = document.createElement("button");
+      btn.className = "option";
+      btn.textContent = alt;
+      btn.onclick = () => responder(i);
+      optionsDiv.appendChild(btn);
+    });
+    atualizarProgresso();
+  }
+  function responder(indiceEscolhido) {
+    if (bloqueado) return;
+    bloqueado = true;
+    const q = questoesSelecionadas[indiceAtual];
+    const buttons = Array.from(document.querySelectorAll(".option"));
+    buttons.forEach((btn, idx) => {
+      if (idx === q.correta) btn.classList.add("correct");
+      if (idx === indiceEscolhido && idx !== q.correta) btn.classList.add("wrong");
+      btn.disabled = true;
+    });
+    if (indiceEscolhido === q.correta) {
+      totalAcertos++;
+      acertosPorTema[q.tema]++;
+    }
+    setTimeout(() => { indiceAtual++; mostrarQuestao(); }, 600);
+  }
+  function mostrarResultado() {
+    document.getElementById("quiz").innerHTML = "";
+    const result = document.getElementById("result");
+    result.classList.remove("hidden");
+    const aprovado = totalAcertos >= 28;
+    let porTema = "<ul>";
+    TEMAS.forEach(t => porTema += `<li>${t}: ${acertosPorTema[t] || 0} acertos</li>`);
+    porTema += "</ul>";
+    result.innerHTML = `
+      <h2>Resultado</h2>
+      <p>Total de acertos: ${totalAcertos}/${TOTAL_QUESTOES}</p>
+      ${porTema}
+      <p style="font-weight:700; color:${aprovado ? '#2e7d32' : '#c62828'};">${aprovado ? 'Aprovado ✅' : 'Reprovado ❌'}</p>
+    `;
+    document.getElementById("restart").classList.remove("hidden");
+  }
+  function reiniciar() {
+    try {
+      sortearQuestoes();
+      mostrarQuestao();
+      atualizarProgresso();
+      document.getElementById("errors").classList.add("hidden");
+      document.getElementById("errors").textContent = "";
+    } catch(e) { logErro(e); }
+  }
+
+  document.getElementById("restart").onclick = reiniciar;
+
+  // Inicialização
+  try {
+    sortearQuestoes();
+    mostrarQuestao();
+    atualizarProgresso();
+  } catch(e) { logErro(e); }
+})();
+</script>
+</body>
+</html>
